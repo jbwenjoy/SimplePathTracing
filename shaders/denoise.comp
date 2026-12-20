@@ -1,0 +1,33 @@
+#version 430 core
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0) uniform sampler2D source;
+layout(binding = 1) uniform sampler2D guide;
+layout(rgba16f, binding = 2) writeonly uniform image2D filtered;
+layout(location = 0) uniform int stride;
+layout(location = 1) uniform float strength;
+
+// Edge-aware a-trous filter. Each pass reads only the previous level.
+// The unfiltered HDR running mean is never a destination.
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(filtered);
+    if (any(greaterThanEqual(p, size))) return;
+    vec3 center = texelFetch(source, p, 0).rgb;
+    vec4 g = texelFetch(guide, p, 0);
+    vec3 sum = vec3(0);
+    float total = 0.0;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            ivec2 q = clamp(p + stride * ivec2(x, y), ivec2(0), size - 1);
+            vec4 delta = texelFetch(guide, q, 0) - g;
+            vec3 c = texelFetch(source, q, 0).rgb;
+            float dz = delta.w / (0.015 * max(g.w, 1.0) * float(stride));
+            vec3 dc = (c - center) / strength;
+            float weight = exp2(-float(x*x + y*y) - 32.0 * dot(delta.xyz, delta.xyz)
+                                - dz*dz - dot(dc, dc));
+            sum += c * weight;
+            total += weight;
+        }
+    }
+    imageStore(filtered, p, vec4(sum / total, 1));
+}

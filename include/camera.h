@@ -1,43 +1,36 @@
 #pragma once
-
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
-#include "Shader.h"
+#include <algorithm>
+#include <cmath>
 
-class Camera
-{
-public:
-	Camera(glm::vec3 lookFrom, glm::vec3 lookAt, glm::vec3 up, float vfov, float aspect, float aperture = 0)
-	{
-		float theta = glm::radians(vfov);
-		float half_height = tan(theta * 0.5f);
-		float half_width = aspect * half_height;
+struct Camera {
+    glm::vec3 position{0, 0, 16};
+    float yaw = 0, pitch = 0;
 
-		lens_radius = aperture * 0.5f;
+    glm::vec3 forward() const {
+        return {std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)};
+    }
+    glm::vec3 right() const { return {std::cos(yaw), 0, std::sin(yaw)}; }
 
-		origin = lookFrom;
+    glm::mat3 basis(float aspect) const {
+        const float scale = std::tan(glm::radians(15.f)); // 30 degree vertical FOV
+        return {right() * (scale * aspect), glm::cross(right(), forward()) * scale, forward()};
+    }
 
-		glm::vec3 w = glm::normalize(lookFrom - lookAt);
-		glm::vec3 u = glm::normalize(glm::cross(up, w));
-		glm::vec3 v = glm::cross(w, u);
-
-		lower_left_corner = origin - (half_width * u + half_height * v + w);
-		horizontal = 2.0f * half_width * u;
-		vertical = 2.0f * half_height * v;
-	}
-
-	void Bind(Shader<ShaderType::COMPUTE>& shaderCompute)
-	{
-		shaderCompute.use();
-		shaderCompute.setVector("cam.origin", origin);
-		shaderCompute.setVector("cam.lower_left", lower_left_corner);
-		shaderCompute.setVector("cam.horz", horizontal);
-		shaderCompute.setVector("cam.vert", vertical);
-		shaderCompute.setFloat("cam.lens_radius", lens_radius);
-	}
-private:
-	glm::vec3 origin;//光线原点
-	glm::vec3 lower_left_corner;//画面左下角
-	glm::vec3 horizontal;//画面水平矢量
-	glm::vec3 vertical;//画面垂直矢量
-	float lens_radius;
+    bool move(GLFWwindow* window, float dt) {
+        auto axis = [window](int positive, int negative) {
+            return float(glfwGetKey(window, positive) - glfwGetKey(window, negative));
+        };
+        const float turn = axis(GLFW_KEY_RIGHT, GLFW_KEY_LEFT);
+        const float tilt = axis(GLFW_KEY_UP, GLFW_KEY_DOWN);
+        yaw += turn * dt;
+        pitch = std::clamp(pitch + tilt * dt, -1.55f, 1.55f);
+        const auto delta = forward() * axis(GLFW_KEY_W, GLFW_KEY_S)
+                         + right() * axis(GLFW_KEY_D, GLFW_KEY_A)
+                         + glm::vec3(0, axis(GLFW_KEY_E, GLFW_KEY_Q), 0);
+        position += delta * (dt * 4.f);
+        return turn != 0 || tilt != 0 || delta != glm::vec3(0);
+    }
 };

@@ -18,28 +18,25 @@
     <ClCompile Include="SimplePathTracing.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="include\glad.c">
-      <Filter>头文件</Filter>
+    <ClCompile Include="png.cpp">
+      <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\camera.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="include\mesh.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="include\model.h">
+    <ClInclude Include="include\renderer.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="include\shader.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="include\shape.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="shaders\denoise.comp">
+      <Filter>资源文件</Filter>
+    </None>
     <None Include="shaders\pathtracing.comp">
       <Filter>资源文件</Filter>
     </None>
