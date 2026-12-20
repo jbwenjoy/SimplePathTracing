@@ -4,7 +4,7 @@ cd /d "%~dp0"
 set "config=%~1"
 if not defined config set "config=Release"
 if /i not "%config%"=="Debug" if /i not "%config%"=="Release" (
-  echo Usage: build.cmd [Release^|Debug] [clean]
+  echo Usage: build.cmd [Release^|Debug] [ablation^|clean]
   exit /b 1
 )
 set "vsdir="
@@ -23,6 +23,10 @@ if /i "%~2"=="clean" (
   exit /b 0
 )
 "%cmake%" -S . -B build -G "Visual Studio 17 2022" -A x64 || exit /b 1
+if /i "%~2"=="ablation" (
+  "%cmake%" --build build --config %config% --target ablation || exit /b 1
+  exit /b 0
+)
 "%cmake%" --build build --config %config% --parallel || exit /b 1
 echo Ready: build\bin\%config%\SimplePathTracing.exe
 exit /b 0

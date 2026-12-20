@@ -62,3 +62,21 @@ if(BUILD_TESTING)
     add_test(NAME render COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/render.py"
         "$<TARGET_FILE:SimplePathTracing>")
 endif()
+
+# Opt-in GPU experiments. Git history is only required for this target.
+set(bench_dir "${CMAKE_BINARY_DIR}/ablation")
+add_custom_target(prepare_ablation
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/bench/prepare.py" "${bench_dir}"
+    VERBATIM)
+add_executable(ablation_runner EXCLUDE_FROM_ALL bench/ablation.cpp png.cpp)
+add_dependencies(ablation_runner prepare_ablation)
+target_compile_features(ablation_runner PRIVATE cxx_std_20)
+target_include_directories(ablation_runner PRIVATE include "${bench_dir}" "${stb_SOURCE_DIR}" "${glm_SOURCE_DIR}")
+target_link_libraries(ablation_runner PRIVATE glfw gl_loader)
+if(MSVC)
+    target_compile_options(ablation_runner PRIVATE /utf-8)
+endif()
+add_custom_target(ablation
+    COMMAND ablation_runner "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/bench/summarize.py" "${bench_dir}"
+    WORKING_DIRECTORY "${bench_dir}" VERBATIM)
